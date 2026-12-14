@@ -9,7 +9,6 @@ import (
 	"github.com/cloudflare/circl/internal/sha3"
 	"github.com/cloudflare/circl/internal/test"
 	"github.com/cloudflare/circl/sign/slhdsa"
-	"github.com/cloudflare/circl/xof"
 )
 
 var fastSign = [...]slhdsa.ID{
@@ -121,11 +120,6 @@ func BenchmarkPreHash(b *testing.B) {
 	})
 	b.Run("WithShake256", func(b *testing.B) {
 		benchmarkPreHash(b, slhdsa.NewPreHashWithShake256())
-	})
-	b.Run("WithXof", func(b *testing.B) {
-		ph, err := slhdsa.NewPreHashWithXof(xof.SHAKE256)
-		test.CheckNoErr(b, err, "NewPreHashWithXof failed")
-		benchmarkPreHash(b, ph)
 	})
 }
 

@@ -14,14 +14,17 @@ func TestPreHashShakeMatchesXof(t *testing.T) {
 		name  string
 		shake func() *PreHash
 		id    xof.ID
+		size  int
+		oid   byte
 	}{
-		{"SHAKE128", NewPreHashWithShake128, xof.SHAKE128},
-		{"SHAKE256", NewPreHashWithShake256, xof.SHAKE256},
+		{"SHAKE128", NewPreHashWithShake128, xof.SHAKE128, 32, 11},
+		{"SHAKE256", NewPreHashWithShake256, xof.SHAKE256, 64, 12},
 	} {
 		t.Run(v.name, func(t *testing.T) {
 			got := v.shake()
-			want, err := NewPreHashWithXof(v.id)
-			test.CheckNoErr(t, err, "NewPreHashWithXof failed")
+			// The construction NewPreHashWithXof used before its removal.
+			want := &PreHash{v.id.New(), v.size, v.oid}
+			var err error
 
 			// Two rounds check that BuildMessage resets the state.
 			for round := range 2 {

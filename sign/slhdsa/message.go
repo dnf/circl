@@ -2,12 +2,11 @@ package slhdsa
 
 import (
 	"crypto"
+	_ "crypto/sha3" // Registers the SHA3 hashes for NewPreHashWithHash.
 	"hash"
 	"io"
 
 	"github.com/cloudflare/circl/internal/sha3"
-	"github.com/cloudflare/circl/xof"
-	_ "golang.org/x/crypto/sha3"
 )
 
 // [PreHash] is a helper for hashing a message before signing.
@@ -61,25 +60,6 @@ func NewPreHashWithShake128() *PreHash {
 // [NewPreHashWithShake256] is used to prehash messages using SHAKE-256.
 func NewPreHashWithShake256() *PreHash {
 	return &PreHash{&shake{sha3.NewShake256()}, 64, 12}
-}
-
-// [NewPreHashWithXof] is used to prehash messages using either SHAKE-128
-// or SHAKE-256.
-// Returns [ErrPreHash] if the function is not supported.
-//
-// Deprecated: use [NewPreHashWithShake128] or [NewPreHashWithShake256].
-// This function will be removed in the next minor release, because it links
-// package xof (and through it blake2b, blake2s, k12 and x/sys/cpu) into every
-// program that uses SLH-DSA.
-func NewPreHashWithXof(x xof.ID) (*PreHash, error) {
-	switch x {
-	case xof.SHAKE128:
-		return &PreHash{x.New(), 32, 11}, nil
-	case xof.SHAKE256:
-		return &PreHash{x.New(), 64, 12}, nil
-	default:
-		return nil, ErrPreHash
-	}
 }
 
 func (ph *PreHash) Reset()                      { ph.writer.Reset() }
