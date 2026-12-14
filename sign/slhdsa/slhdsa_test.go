@@ -119,6 +119,9 @@ func BenchmarkPreHash(b *testing.B) {
 		test.CheckNoErr(b, err, "NewPreHashWithHash failed")
 		benchmarkPreHash(b, ph)
 	})
+	b.Run("WithShake256", func(b *testing.B) {
+		benchmarkPreHash(b, slhdsa.NewPreHashWithShake256())
+	})
 	b.Run("WithXof", func(b *testing.B) {
 		ph, err := slhdsa.NewPreHashWithXof(xof.SHAKE256)
 		test.CheckNoErr(b, err, "NewPreHashWithXof failed")

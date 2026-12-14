@@ -5,6 +5,7 @@ import (
 	"hash"
 	"io"
 
+	"github.com/cloudflare/circl/internal/sha3"
 	"github.com/cloudflare/circl/xof"
 	_ "golang.org/x/crypto/sha3"
 )
@@ -52,9 +53,24 @@ func NewPreHashWithHash(h crypto.Hash) (*PreHash, error) {
 	return &PreHash{h.New(), h.Size(), oid}, nil
 }
 
+// [NewPreHashWithShake128] is used to prehash messages using SHAKE-128.
+func NewPreHashWithShake128() *PreHash {
+	return &PreHash{&shake{sha3.NewShake128()}, 32, 11}
+}
+
+// [NewPreHashWithShake256] is used to prehash messages using SHAKE-256.
+func NewPreHashWithShake256() *PreHash {
+	return &PreHash{&shake{sha3.NewShake256()}, 64, 12}
+}
+
 // [NewPreHashWithXof] is used to prehash messages using either SHAKE-128
 // or SHAKE-256.
 // Returns [ErrPreHash] if the function is not supported.
+//
+// Deprecated: use [NewPreHashWithShake128] or [NewPreHashWithShake256].
+// This function will be removed in the next minor release, because it links
+// package xof (and through it blake2b, blake2s, k12 and x/sys/cpu) into every
+// program that uses SLH-DSA.
 func NewPreHashWithXof(x xof.ID) (*PreHash, error) {
 	switch x {
 	case xof.SHAKE128:
@@ -82,7 +98,7 @@ func (ph *PreHash) BuildMessage() (*Message, error) {
 	switch f := ph.writer.(type) {
 	case hash.Hash:
 		msg = f.Sum(msg[:oidLen])
-	case xof.XOF:
+	case io.Reader:
 		_, err := f.Read(msg[oidLen:])
 		if err != nil {
 			return nil, err
@@ -94,6 +110,14 @@ func (ph *PreHash) BuildMessage() (*Message, error) {
 	ph.Reset()
 	return &Message{msg, 1}, nil
 }
+
+// shake wraps a SHAKE state, exposing only the methods [PreHash] needs, so
+// that [PreHash.BuildMessage] reads from it instead of calling Sum.
+type shake struct{ s sha3.State }
+
+func (h *shake) Write(b []byte) (int, error) { return h.s.Write(b) }
+func (h *shake) Read(b []byte) (int, error)  { return h.s.Read(b) }
+func (h *shake) Reset()                      { h.s.Reset() }
 
 // [Message] wraps a message for signing.
 type Message struct {
