@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/cloudflare/circl/internal/test"
-	"github.com/cloudflare/circl/xof"
 )
 
 type acvpKeyGenPrompt struct {
@@ -351,8 +350,8 @@ func getPreHash(t *testing.T, s string) *PreHash {
 	m["SHA3-256"], _ = NewPreHashWithHash(crypto.SHA3_256)
 	m["SHA3-384"], _ = NewPreHashWithHash(crypto.SHA3_384)
 	m["SHA3-512"], _ = NewPreHashWithHash(crypto.SHA3_512)
-	m["SHAKE-128"], _ = NewPreHashWithXof(xof.SHAKE128)
-	m["SHAKE-256"], _ = NewPreHashWithXof(xof.SHAKE256)
+	m["SHAKE-128"] = NewPreHashWithShake128()
+	m["SHAKE-256"] = NewPreHashWithShake256()
 
 	ph, ok := m[s]
 	test.CheckOk(ok, fmt.Sprintf("preHash algorithm not supported %v", s), t)
